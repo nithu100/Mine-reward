@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MineRewards — Telegram Mining Bot</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --glass: rgba(15, 23, 42, 0.74);
+      --glass-strong: rgba(20, 31, 56, 0.92);
+      --border: rgba(148, 163, 184, 0.16);
+      --gold: #fbbf24;
+      --gold-deep: #d97706;
+      --gold-glow: rgba(251, 191, 36, 0.36);
+      --blue: #38bdf8;
+      --blue-deep: #2563eb;
+      --green: #10b981;
+      --red: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background:
+        radial-gradient(circle at 18% 8%, rgba(56, 189, 248, 0.16), transparent 36%),
+        radial-gradient(circle at 85% 16%, rgba(251, 191, 36, 0.16), transparent 38%),
+        var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 450px;
+      min-height: 100vh;
+      padding: 14px 14px 96px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Auth Gate */
+    .auth-gate {
+      position: fixed; inset: 0; z-index: 250;
+      background:
+        radial-gradient(circle at 50% 20%, rgba(251, 191, 36, 0.14), transparent 45%),
+        var(--bg);
+      display: flex; align-items: center; justify-content: center; padding: 22px;
+    }
+    .auth-gate.hidden { display: none; }
+    .auth-card {
+      width: 100%; max-width: 380px;
+      background: var(--glass-strong); border: 1px solid var(--border);
+      border-radius: 24px; padding: 26px 22px; text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .auth-logo {
+      width: 56px; height: 56px; border-radius: 18px; margin: 0 auto 14px;
+      background: linear-gradient(135deg, #fde68a, var(--gold), var(--gold-deep));
+      color: #090d16; display: grid; place-items: center;
+      box-shadow: 0 10px 28px var(--gold-glow);
+    }
+    .auth-card h1 { font-size: 22px; font-weight: 900; margin-bottom: 6px; }
+    .auth-card p { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.45; }
+    .google-btn {
+      width: 100%; border: none; border-radius: 14px; padding: 13px 16px;
+      background: #ffffff; color: #0b1120; font-size: 14px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      cursor: pointer; transition: transform 0.12s ease;
+    }
+    .google-btn:active { transform: scale(0.97); }
+
+    /* Top Bar */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border-radius: 18px;
+      background: var(--glass); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
+      background: linear-gradient(135deg, #fde68a, var(--gold), var(--gold-deep));
+      color: #090d16; display: grid; place-items: center; overflow: hidden;
+      font-weight: 900; font-size: 13px;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .brand-name { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+    .logout-btn {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5; font-size: 11px; font-weight: 700;
+      padding: 7px 11px; border-radius: 11px; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* Hero Balance */
+    .hero {
+      position: relative; border-radius: 22px; padding: 18px 16px;
+      background: linear-gradient(155deg, rgba(30, 41, 59, 0.78), rgba(11, 17, 32, 0.92));
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      margin-bottom: 14px; text-align: center;
+    }
+    .hero-top {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: var(--muted); margin-bottom: 6px;
+    }
+    .tier-tag {
+      background: rgba(251, 191, 36, 0.14); color: var(--gold);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      padding: 3px 9px; border-radius: 99px; font-weight: 700;
+    }
+    .balance {
+      font-size: 42px; font-weight: 900; letter-spacing: -0.03em;
+      background: linear-gradient(180deg, #fffbeb 0%, var(--gold) 65%, #d97706 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px var(--gold-glow)); line-height: 1.1;
+    }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+    .metric {
+      background: rgba(2, 6, 23, 0.55); border: 1px solid var(--border);
+      border-radius: 12px; padding: 8px 6px;
+    }
+    .metric-val { font-size: 13px; font-weight: 800; color: var(--text); }
+    .metric-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    /* Panels */
+    .panel { display: none; flex-direction: column; gap: 11px; flex: 1; }
+    .panel.active { display: flex; }
+
+    /* Mining Stage */
+    .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 0; gap: 20px; }
+    .ring-wrap { position: relative; width: 232px; height: 232px; display: grid; place-items: center; }
+    .orbit {
+      position: absolute; inset: 0; border-radius: 50%;
+      background: conic-gradient(from 0deg, transparent 0%, rgba(251, 191, 36, 0.65) 28%, transparent 56%, rgba(56, 189, 248, 0.5) 82%, transparent 100%);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+      animation: spin 9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .coin {
+      width: 200px; height: 200px; border-radius: 50%;
+      border: 2px solid rgba(255, 251, 235, 0.55);
+      background: radial-gradient(circle at 30% 24%, #fef9c3 0%, var(--gold) 46%, #b45309 100%);
+      box-shadow: 0 0 55px var(--gold-glow), 0 18px 34px rgba(0, 0, 0, 0.55), inset 0 6px 14px rgba(255, 255, 255, 0.5);
+      display: grid; place-items: center; cursor: pointer;
+      transition: transform 0.08s ease; position: relative; overflow: hidden;
+    }
+    .coin:active { transform: scale(0.93); }
+    .coin-core {
+      width: 154px; height: 154px; border-radius: 50%;
+      border: 2px dashed rgba(120, 53, 15, 0.42);
+      display: grid; place-items: center; color: #451a03;
+    }
+
+    .ripple {
+      position: absolute; width: 20px; height: 20px; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      transform: translate(-50%, -50%) scale(0.4);
+      animation: rippleOut 0.55s ease-out forwards; pointer-events: none;
+    }
+    @keyframes rippleOut { to { transform: translate(-50%, -50%) scale(5.5); opacity: 0; } }
+
+    .float-gain {
+      position: fixed; pointer-events: none; font-size: 24px; font-weight: 900;
+      color: #fef08a; text-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
+      animation: rise 0.78s ease-out forwards; z-index: 120;
+    }
+    @keyframes rise {
+      0% { opacity: 1; transform: translateY(0) scale(0.95); }
+      100% { opacity: 0; transform: translateY(-76px) scale(1.2); }
+    }
+
+    .energy-card {
+      width: 100%; background: var(--glass); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 18px; padding: 13px 15px;
+    }
+    .energy-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+    .bar { width: 100%; height: 11px; border-radius: 99px; background: rgba(2, 6, 23, 0.8); overflow: hidden; }
+    .bar-fill { height: 100%; width: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--blue-deep), var(--blue), #a5f3fc); transition: width 0.2s ease; }
+
+    /* Cards */
+    .card {
+      background: var(--glass); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 18px; padding: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .card-col { flex-direction: column; align-items: stretch; }
+    .card-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .ico {
+      width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
+      display: grid; place-items: center;
+      background: rgba(251, 191, 36, 0.12); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.24);
+    }
+    .ico.blue { background: rgba(56, 189, 248, 0.12); color: var(--blue); border-color: rgba(56, 189, 248, 0.25); }
+    .ico.green { background: rgba(16, 185, 129, 0.12); color: var(--green); border-color: rgba(16, 185, 129, 0.25); }
+    .title { font-size: 14px; font-weight: 700; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .ref-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: rgba(2, 6, 23, 0.65); border: 1px dashed rgba(251, 191, 36, 0.4);
+      border-radius: 12px; padding: 11px 13px; margin-top: 10px;
+    }
+    .ref-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; font-weight: 800; color: var(--gold); letter-spacing: 0.06em; }
+
+    .action {
+      border: none; border-radius: 12px; padding: 10px 14px;
+      font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    }
+    .action.gold { background: linear-gradient(135deg, #fde68a, var(--gold), var(--gold-deep)); color: #090d16; }
+    .action.blue { background: linear-gradient(135deg, var(--blue), var(--blue-deep)); color: #fff; }
+    .action:disabled { opacity: 0.42; cursor: not-allowed; }
+
+    .pill { font-size: 10px; font-weight: 800; text-transform: uppercase; padding: 4px 8px; border-radius: 8px; }
+    .pill.pending { background: rgba(251, 191, 36, 0.15); color: var(--gold); }
+    .pill.done { background: rgba(16, 185, 129, 0.16); color: var(--green); }
+    .pill.rejected { background: rgba(239, 68, 68, 0.16); color: #fca5a5; }
+
+    /* Bottom Dock */
+    .dock {
+      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+      width: calc(100% - 24px); max-width: 426px;
+      background: var(--glass-strong); backdrop-filter: blur(18px);
+      border: 1px solid var(--border); border-radius: 20px;
+      display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); z-index: 60;
+    }
+    .tab {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 7px 2px; border-radius: 14px; font-size: 10px; font-weight: 700; cursor: pointer;
+    }
+    .tab.active {
+      color: var(--text);
+      background: linear-gradient(180deg, rgba(251, 191, 36, 0.18), rgba(251, 191, 36, 0.04));
+      box-shadow: inset 0 1px 0 rgba(251, 191, 36, 0.35);
+    }
+
+    /* Modals */
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.8);
+      backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center;
+      padding: 18px; z-index: 160;
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 372px; background: #0d1526;
+      border: 1px solid var(--border); border-radius: 22px; padding: 20px; position: relative;
+    }
+    .close-x {
+      position: absolute; top: 14px; right: 14px;
+      width: 32px; height: 32px; border-radius: 10px;
+      background: rgba(148, 163, 184, 0.12); border: 1px solid var(--border);
+      color: var(--text); display: grid; place-items: center; cursor: pointer;
+    }
+    .modal h3 { font-size: 17px; font-weight: 800; margin-bottom: 6px; padding-right: 34px; }
+    .modal p { font-size: 13px; color: var(--muted); margin-bottom: 14px; line-height: 1.4; }
+    .field {
+      width: 100%; padding: 12px 13px; border-radius: 12px;
+      background: #060b16; border: 1px solid var(--border);
+      color: var(--text); font-size: 14px; outline: none; margin-bottom: 14px;
+    }
+    .field:focus { border-color: var(--blue); }
+    .modal-row { display: flex; justify-content: flex-end; gap: 8px; }
+    .cancel {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); border-radius: 12px; padding: 10px 14px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+
+    .lock-screen {
+      position: fixed; inset: 0; z-index: 300; background: var(--bg);
+      display: none; align-items: center; justify-content: center; padding: 24px; text-align: center;
+    }
+    .lock-screen.show { display: flex; }
+
+    .toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      background: #0f172a; border: 1px solid rgba(251, 191, 36, 0.4);
+      color: var(--text); padding: 10px 16px; border-radius: 12px;
+      font-size: 12px; font-weight: 700; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease; z-index: 320;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <!-- GOOGLE LOGIN GATE -->
+  <div class="auth-gate" id="authGate">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      </div>
+      <h1>MineRewards</h1>
+      <p>Sign in with Google to mine coins, use referral codes for +500 bonus, and redeem rewards.</p>
+      <button class="google-btn" id="googleLoginBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.9-5H1v3.1C3 21.3 7.2 24 12 24z"/><path fill="#FBBC05" d="M5.1 14.2c-.2-.7-.4-1.4-.4-2.2s.2-1.5.4-2.2V6.7H1C.4 8.3 0 10.1 0 12s.4 3.7 1 5.3l4.1-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.2 0 3 2.7 1 6.7l4.1 3.1c1-2.9 3.7-5 6.9-5z"/></svg>
+        Continue with Google
+      </button>
+    </div>
+  </div>
+
+  <!-- BLOCK / MAINTENANCE LOCK -->
+  <div class="lock-screen" id="lockScreen">
+    <div class="auth-card">
+      <h2 id="lockTitle" style="margin-bottom:8px;">Access Restricted</h2>
+      <p id="lockDesc">Please check back later.</p>
+    </div>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="avatar" id="avatarEl">U</div>
+        <div style="min-width:0;">
+          <div class="brand-name" id="nameEl">Player</div>
+          <div class="brand-sub"><span class="dot" id="fbDot"></span><span id="emailEl">Not signed in</span></div>
+        </div>
+      </div>
+      <button class="logout-btn" id="logoutBtn">Logout</button>
+    </header>
+
+    <section class="hero">
+      <div class="hero-top">
+        <span>AVAILABLE BALANCE</span>
+        <span class="tier-tag" id="tierTag">Miner Lv.1</span>
+      </div>
+      <div class="balance" id="balanceEl">0</div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-val" id="tapValEl">+1</div><div class="metric-lbl">Per Tap</div></div>
+        <div class="metric"><div class="metric-val" id="botRateEl">+0/s</div><div class="metric-lbl">Auto-Bot</div></div>
+        <div class="metric"><div class="metric-val" id="totalEarnedEl">0</div><div class="metric-lbl">Lifetime</div></div>
+      </div>
+    </section>
+
+    <!-- MINE -->
+    <main class="panel active" id="panel-mine">
+      <div class="stage">
+        <div class="ring-wrap">
+          <div class="orbit"></div>
+          <button class="coin" id="coinBtn" aria-label="Tap to mine">
+            <div class="coin-core">
+              <svg width="74" height="74" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"/><path d="M12 6v2m0 8v2"/></svg>
+            </div>
+          </button>
+        </div>
+
+        <div class="energy-card">
+          <div class="energy-head">
+            <span style="display:flex;align-items:center;gap:6px;color:#bae6fd;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.3"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+              Energy Core
+            </span>
+            <span id="energyText">500 / 500</span>
+          </div>
+          <div class="bar"><div class="bar-fill" id="energyFill"></div></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- BOOSTS -->
+    <section class="panel" id="panel-boosts">
+      <div class="card">
+        <div class="card-left">
+          <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+          <div><div class="title">Multitap (Lv.<span id="tapLv">1</span>)</div><div class="sub" id="tapDesc">+1 coin per tap</div></div>
+        </div>
+        <button class="action gold" id="buyTapBtn">500</button>
+      </div>
+      <div class="card">
+        <div class="card-left">
+          <div class="ico blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/></svg></div>
+          <div><div class="title">Auto-Mining Bot (Lv.<span id="botLv">0</span>)</div><div class="sub" id="botDesc">+2 coins every second</div></div>
+        </div>
+        <button class="action blue" id="buyBotBtn">1,500</button>
+      </div>
+      <div class="card">
+        <div class="card-left">
+          <div class="ico green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div>
+          <div><div class="title">Energy Capacitor (Lv.<span id="engLv">1</span>)</div><div class="sub" id="engDesc">+200 max energy</div></div>
+        </div>
+        <button class="action gold" id="buyEngBtn">800</button>
+      </div>
+    </section>
+
+    <!-- REFER & TASKS -->
+    <section class="panel" id="panel-tasks">
+      <div class="card card-col">
+        <div>
+          <div class="title">Your Referral Code</div>
+          <div class="sub">Share to earn 30% commission on every withdrawal your referrals make.</div>
+        </div>
+        <div class="ref-box">
+          <span class="ref-code" id="myRefCode">------</span>
+          <button class="action gold" id="copyRefBtn">Copy</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-left">
+          <div class="ico blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg></div>
+          <div><div class="title">Join Telegram Channel</div><div class="sub" id="tgDesc">+1,000 coins reward</div></div>
+        </div>
+        <button class="action blue" data-task="tg">Claim</button>
+      </div>
+      <div class="card">
+        <div class="card-left">
+          <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/></svg></div>
+          <div><div class="title">Invite 1 Friend</div><div class="sub" id="refDesc">+2,000 coins reward</div></div>
+        </div>
+        <button class="action gold" data-task="ref">Claim</button>
+      </div>
+    </section>
+
+    <!-- REDEEM -->
+    <section class="panel" id="panel-redeem">
+      <div class="card">
+        <div class="card-left">
+          <div class="ico green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+          <div><div class="title">₹10 Google Play Code</div><div class="sub">10,000 Coins</div></div>
+        </div>
+        <button class="action gold" onclick="openRedeem('play', 10, 10000)">Redeem</button>
+      </div>
+      <div class="card">
+        <div class="card-left">
+          <div class="ico green"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+          <div><div class="title">₹20 Google Play Code</div><div class="sub">20,000 Coins</div></div>
+        </div>
+        <button class="action gold" onclick="openRedeem('play', 20, 20000)">Redeem</button>
+      </div>
+      <div class="card">
+        <div class="card-left">
+          <div class="ico blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+          <div><div class="title">₹10 UPI Withdrawal</div><div class="sub">13,000 Coins</div></div>
+        </div>
+        <button class="action blue" onclick="openRedeem('upi', 10, 13000)">Withdraw</button>
+      </div>
+      <div class="card">
+        <div class="card-left">
+          <div class="ico blue"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></div>
+          <div><div class="title">₹20 UPI Withdrawal</div><div class="sub">26,000 Coins</div></div>
+        </div>
+        <button class="action blue" onclick="openRedeem('upi', 20, 26000)">Withdraw</button>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="panel" id="panel-history">
+      <div id="historyList" style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card"><div class="sub">No redemptions or withdrawals yet.</div></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- BOTTOM DOCK -->
+  <nav class="dock">
+    <button class="tab active" data-panel="mine"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Mine</button>
+    <button class="tab" data-panel="boosts"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>Boosts</button>
+    <button class="tab" data-panel="tasks"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/></svg>Refer</button>
+    <button class="tab" data-panel="redeem"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>Redeem</button>
+    <button class="tab" data-panel="history"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>History</button>
+  </nav>
+
+  <!-- FIRST-LOGIN REFERRAL MODAL (Confirm + Cut X) -->
+  <div class="backdrop" id="referModal">
+    <div class="modal">
+      <button class="close-x" id="closeReferX" aria-label="Skip referral">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <h3>Have a Referral Code?</h3>
+      <p>Enter a friend's code to get <strong>+500 coins</strong> instantly. Your referrer earns 30% commission on your withdrawals.</p>
+      <input type="text" class="field" id="referInput" placeholder="e.g. REF9X4A2" style="text-transform:uppercase;" />
+      <div class="modal-row">
+        <button class="cancel" id="skipReferBtn">Skip</button>
+        <button class="action gold" id="confirmReferBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WITHDRAW MODAL -->
+  <div class="backdrop" id="modal">
+    <div class="modal">
+      <button class="close-x" onclick="closeModal()" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <h3 id="modalTitle">Withdraw</h3>
+      <p id="modalDesc">Enter details below.</p>
+      <input type="text" class="field" id="modalInput" placeholder="name@upi" />
+      <div class="modal-row">
+        <button class="cancel" onclick="closeModal()">Cancel</button>
+        <button class="action blue" id="confirmBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+  apiKey: "AIzaSyDx4Op4Z93ut30pIfnmSqW8EB4yrb772XA",
+  authDomain: "tiger-8249f.firebaseapp.com",
+  databaseURL: "https://tiger-8249f-default-rtdb.firebaseio.com",
+  projectId: "tiger-8249f",
+  storageBucket: "tiger-8249f.firebasestorage.app",
+  messagingSenderId: "1008257292905",
+  appId: "1:1008257292905:web:909e2557b73c89f4ee60f8"
+};
+
+    let rates = {
+      tapBaseGain: 1, tapBaseCost: 500, botGainPerLv: 2, botBaseCost: 1500,
+      engCapPerLv: 200, engBaseCost: 800, taskTgReward: 1000, taskRefReward: 2000
+    };
+
+    let db = null, auth = null, currentUser = null, pendingWd = null;
+    let state = {
+      userId: "", email: "", name: "Player", photoURL: "",
+      referralCode: "", referredBy: "", referralPromptDismissed: false,
+      coins: 0, totalEarned: 0, energy: 500, maxEnergy: 500,
+      tapLv: 1, botLv: 0, engLv: 1, tasks: {}, history: []
+    };
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2100);
+    }
+
+    function genRefCode(uid) {
+      const clean = (uid || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      return "REF" + (clean.slice(-5) || Math.random().toString(36).slice(2, 7).toUpperCase());
+    }
+
+    function saveLocal() {
+      if (!state.userId) return;
+      localStorage.setItem("mine_rewards_user_" + state.userId, JSON.stringify(state));
+    }
+
+    function syncUser() {
+      if (!db || !state.userId) return;
+      db.ref("users/" + state.userId).update({
+        userId: state.userId,
+        email: state.email,
+        name: state.name,
+        photoURL: state.photoURL,
+        referralCode: state.referralCode,
+        referredBy: state.referredBy,
+        coins: state.coins,
+        totalEarned: state.totalEarned,
+        tapLv: state.tapLv,
+        botLv: state.botLv,
+        isOnline: true,
+        lastActive: Date.now()
+      });
+    }
+
+    function getTapGain() { return state.tapLv * Number(rates.tapBaseGain || 1); }
+    function getBotGain() { return state.botLv * Number(rates.botGainPerLv || 2); }
+    function getTapCost() { return Number(rates.tapBaseCost || 500) * state.tapLv; }
+    function getBotCost() { return Number(rates.botBaseCost || 1500) * (state.botLv + 1); }
+    function getEngCost() { return Number(rates.engBaseCost || 800) * state.engLv; }
+
+    function render() {
+      const tapGain = getTapGain();
+      const botGain = getBotGain();
+
+      document.getElementById("nameEl").textContent = state.name || "Player";
+      document.getElementById("emailEl").textContent = state.email || state.userId || "Guest";
+      document.getElementById("myRefCode").textContent = state.referralCode || "------";
+
+      const av = document.getElementById("avatarEl");
+      if (state.photoURL) av.innerHTML = `<img src="${state.photoURL}" alt="avatar" />`;
+      else av.textContent = (state.name || "U").slice(0, 1).toUpperCase();
+
+      document.getElementById("tierTag").textContent = "Miner Lv." + Math.max(1, state.tapLv + state.botLv);
+      document.getElementById("balanceEl").textContent = Math.floor(state.coins).toLocaleString();
+      document.getElementById("tapValEl").textContent = "+" + tapGain;
+      document.getElementById("botRateEl").textContent = "+" + botGain + "/s";
+      document.getElementById("totalEarnedEl").textContent = Math.floor(state.totalEarned).toLocaleString();
+      document.getElementById("energyText").textContent = `${Math.floor(state.energy)} / ${state.maxEnergy}`;
+      document.getElementById("energyFill").style.width = `${Math.min(100, (state.energy / state.maxEnergy) * 100)}%`;
+
+      document.getElementById("tapLv").textContent = state.tapLv;
+      document.getElementById("botLv").textContent = state.botLv;
+      document.getElementById("engLv").textContent = state.engLv;
+      document.getElementById("tapDesc").textContent = `+${rates.tapBaseGain} coin per tap`;
+      document.getElementById("botDesc").textContent = `+${rates.botGainPerLv} coins every second`;
+      document.getElementById("engDesc").textContent = `+${rates.engCapPerLv} max energy`;
+      document.getElementById("buyTapBtn").textContent = getTapCost().toLocaleString();
+      document.getElementById("buyBotBtn").textContent = getBotCost().toLocaleString();
+      document.getElementById("buyEngBtn").textContent = getEngCost().toLocaleString();
+
+      document.getElementById("tgDesc").textContent = `+${Number(rates.taskTgReward || 0).toLocaleString()} coins reward`;
+      document.getElementById("refDesc").textContent = `+${Number(rates.taskRefReward || 0).toLocaleString()} coins reward`;
+
+      document.querySelectorAll("[data-task]").forEach(btn => {
+        if (state.tasks && state.tasks[btn.dataset.task]) { btn.disabled = true; btn.textContent = "Claimed"; }
+      });
+
+      const list = document.getElementById("historyList");
+      if (!state.history || !state.history.length) {
+        list.innerHTML = '<div class="card"><div class="sub">No redemptions or withdrawals yet.</div></div>';
+      } else {
+        list.innerHTML = state.history.map(h => `
+          <div class="card">
+            <div>
+              <div class="title">${h.type === "play" ? "Google Play" : "UPI"} ₹${h.amount}</div>
+              <div class="sub">${h.detail} • ${new Date(h.ts).toLocaleString()}</div>
+            </div>
+            <span class="pill ${h.status === "done" ? "done" : h.status === "rejected" ? "rejected" : "pending"}">${h.status}</span>
+          </div>
+        `).join("");
+      }
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById("panel-" + tab.dataset.panel).classList.add("active");
+      });
+    });
+
+    // Mining
+    document.getElementById("coinBtn").addEventListener("click", (e) => {
+      const gain = getTapGain();
+      if (state.energy < 1) return toast("Energy depleted");
+      state.coins += gain; state.totalEarned += gain; state.energy = Math.max(0, state.energy - 1);
+
+      const rect = e.currentTarget.getBoundingClientRect();
+      const rip = document.createElement("span");
+      rip.className = "ripple";
+      rip.style.left = (e.clientX - rect.left) + "px";
+      rip.style.top = (e.clientY - rect.top) + "px";
+      e.currentTarget.appendChild(rip);
+      setTimeout(() => rip.remove(), 550);
+
+      const fg = document.createElement("div");
+      fg.className = "float-gain";
+      fg.textContent = "+" + gain;
+      fg.style.left = (e.clientX - 14) + "px";
+      fg.style.top = (e.clientY - 22) + "px";
+      document.body.appendChild(fg);
+      setTimeout(() => fg.remove(), 780);
+
+      saveLocal(); render();
+      if (state.coins % 10 === 0) syncUser();
+    });
+
+    // Boosts
+    document.getElementById("buyTapBtn").addEventListener("click", () => {
+      const c = getTapCost();
+      if (state.coins < c) return toast("Not enough coins");
+      state.coins -= c; state.tapLv++; saveLocal(); syncUser(); render(); toast("Multitap upgraded");
+    });
+    document.getElementById("buyBotBtn").addEventListener("click", () => {
+      const c = getBotCost();
+      if (state.coins < c) return toast("Not enough coins");
+      state.coins -= c; state.botLv++; saveLocal(); syncUser(); render(); toast("Auto-Bot upgraded");
+    });
+    document.getElementById("buyEngBtn").addEventListener("click", () => {
+      const c = getEngCost();
+      if (state.coins < c) return toast("Not enough coins");
+      state.coins -= c; state.engLv++; state.maxEnergy += Number(rates.engCapPerLv || 200); state.energy = state.maxEnergy;
+      saveLocal(); syncUser(); render(); toast("Energy core upgraded");
+    });
+
+    // Tasks
+    document.querySelectorAll("[data-task]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.task;
+        if (state.tasks[k]) return;
+        const r = k === "tg" ? Number(rates.taskTgReward || 0) : Number(rates.taskRefReward || 0);
+        state.tasks[k] = true; state.coins += r; state.totalEarned += r;
+        saveLocal(); syncUser(); render(); toast("+" + r + " coins claimed");
+      });
+    });
+
+    // Copy referral code
+    document.getElementById("copyRefBtn").addEventListener("click", () => {
+      if (!state.referralCode) return;
+      navigator.clipboard.writeText(state.referralCode).then(() => toast("Referral code copied"));
+    });
+
+    // Referral Modal (Confirm + Cut X / Skip)
+    function maybeShowReferModal() {
+      if (!state.referredBy && !state.referralPromptDismissed) {
+        document.getElementById("referModal").classList.add("open");
+      }
+    }
+    function closeReferModal() {
+      state.referralPromptDismissed = true;
+      saveLocal();
+      if (db && state.userId) db.ref("users/" + state.userId).update({ referralPromptDismissed: true });
+      document.getElementById("referModal").classList.remove("open");
+    }
+    document.getElementById("closeReferX").addEventListener("click", closeReferModal);
+    document.getElementById("skipReferBtn").addEventListener("click", closeReferModal);
+
+    document.getElementById("confirmReferBtn").addEventListener("click", async () => {
+      const code = document.getElementById("referInput").value.trim().toUpperCase();
+      if (!code) return toast("Enter a referral code");
+      if (code === state.referralCode) return toast("Cannot use your own code");
+      if (state.referredBy) return toast("Referral already applied");
+
+      if (!db) {
+        state.referredBy = code; state.coins += 500; state.totalEarned += 500; state.referralPromptDismissed = true;
+        saveLocal(); render(); document.getElementById("referModal").classList.remove("open");
+        return toast("+500 referral bonus added");
+      }
+
+      const snap = await db.ref("users").orderByChild("referralCode").equalTo(code).once("value");
+      const found = snap.val();
+      if (!found) return toast("Invalid referral code");
+      const referrerUid = Object.keys(found)[0];
+
+      state.referredBy = referrerUid;
+      state.coins += 500;
+      state.totalEarned += 500;
+      state.referralPromptDismissed = true;
+      saveLocal();
+      await db.ref("users/" + state.userId).update({
+        referredBy: referrerUid,
+        referralCodeUsed: code,
+        coins: state.coins,
+        totalEarned: state.totalEarned,
+        referralPromptDismissed: true
+      });
+      await db.ref("referrals/" + referrerUid + "/" + state.userId).set({
+        userId: state.userId,
+        email: state.email,
+        commissionRate: 0.30,
+        joinedAt: Date.now()
+      });
+      render();
+      document.getElementById("referModal").classList.remove("open");
+      toast("+500 referral bonus credited");
+    });
+
+    // Withdrawals (with 30% referrer commission metadata)
+    window.openRedeem = (type, amount, cost) => {
+      if (state.coins < cost) return toast(`Need ${cost.toLocaleString()} coins`);
+      pendingWd = { type, amount, cost };
+      document.getElementById("modalTitle").textContent = type === "upi" ? `₹${amount} UPI Withdrawal` : `₹${amount} Google Play Code`;
+      document.getElementById("modalDesc").textContent = type === "upi"
+        ? `Enter your UPI ID (${cost.toLocaleString()} coins deducted).`
+        : `Enter your Email (${cost.toLocaleString()} coins deducted).`;
+      const inp = document.getElementById("modalInput");
+      inp.placeholder = type === "upi" ? "name@upi" : "you@gmail.com";
+      inp.value = "";
+      document.getElementById("modal").classList.add("open");
+    };
+    window.closeModal = () => { pendingWd = null; document.getElementById("modal").classList.remove("open"); };
+
+    document.getElementById("confirmBtn").addEventListener("click", () => {
+      if (!pendingWd) return;
+      const val = document.getElementById("modalInput").value.trim();
+      if (!val || (pendingWd.type === "upi" && !val.includes("@"))) return toast("Enter valid UPI / Email");
+
+      state.coins -= pendingWd.cost;
+      const commissionCoins = Math.floor(pendingWd.cost * 0.30);
+      const req = {
+        id: "WD_" + Date.now(),
+        userId: state.userId,
+        email: state.email,
+        referrerUid: state.referredBy || "",
+        commissionCoins,
+        commissionPaid: false,
+        type: pendingWd.type,
+        amount: pendingWd.amount,
+        coins: pendingWd.cost,
+        detail: val,
+        status: "pending",
+        ts: Date.now()
+      };
+      state.history.unshift(req);
+      if (db) db.ref("withdrawals/" + req.id).set(req);
+      saveLocal(); syncUser(); render(); closeModal(); toast("Withdrawal request submitted");
+    });
+
+    // Firebase Auth + Realtime Sync
+    if (firebaseConfig.apiKey === "YOUR_API_KEY") {
+      document.getElementById("fbDot").style.background = "#fbbf24";
+      document.getElementById("googleLoginBtn").addEventListener("click", () => {
+        state = {
+          ...state,
+          userId: "USR_DEMO",
+          email: "demo@gmail.com",
+          name: "Demo User",
+          referralCode: "REF9X4A2"
+        };
+        document.getElementById("authGate").classList.add("hidden");
+        render();
+        maybeShowReferModal();
+      });
+    } else {
+      firebase.initializeApp(firebaseConfig);
+      auth = firebase.auth();
+      db = firebase.database();
+
+      db.ref("config/rates").on("value", s => { if (s.val()) { rates = { ...rates, ...s.val() }; render(); } });
+      db.ref("config/maintenance").on("value", s => {
+        const maint = Boolean(s.val());
+        const lock = document.getElementById("lockScreen");
+        if (maint && currentUser) {
+          document.getElementById("lockTitle").textContent = "Maintenance Mode";
+          document.getElementById("lockDesc").textContent = "App is temporarily under maintenance.";
+          lock.classList.add("show");
+        } else if (!state.blocked) {
+          lock.classList.remove("show");
+        }
+      });
+
+      document.getElementById("googleLoginBtn").addEventListener("click", () => {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        auth.signInWithPopup(provider).catch(err => toast(err.message || "Google login failed"));
+      });
+
+      document.getElementById("logoutBtn").addEventListener("click", () => {
+        if (state.userId) db.ref("users/" + state.userId).update({ isOnline: false, lastActive: Date.now() });
+        auth.signOut().then(() => toast("Logged out"));
+      });
+
+      auth.onAuthStateChanged(async (user) => {
+        currentUser = user;
+        if (!user) {
+          document.getElementById("authGate").classList.remove("hidden");
+          return;
+        }
+        document.getElementById("authGate").classList.add("hidden");
+
+        const cached = JSON.parse(localStorage.getItem("mine_rewards_user_" + user.uid) || "null");
+        const snap = await db.ref("users/" + user.uid).once("value");
+        const remote = snap.val() || {};
+
+        state = {
+          ...state,
+          ...(cached || {}),
+          ...(remote || {}),
+          userId: user.uid,
+          email: user.email || "",
+          name: user.displayName || "Player",
+          photoURL: user.photoURL || "",
+          referralCode: remote.referralCode || (cached && cached.referralCode) || genRefCode(user.uid),
+          tasks: { ...(cached && cached.tasks), ...(remote && remote.tasks) },
+          history: remote.history ? Object.values(remote.history) : (cached && cached.history) || []
+        };
+
+        if (state.blocked) {
+          document.getElementById("lockTitle").textContent = "Account Blocked";
+          document.getElementById("lockDesc").textContent = "Your account has been suspended by admin.";
+          document.getElementById("lockScreen").classList.add("show");
+          return;
+        }
+
+        const presRef = db.ref("users/" + user.uid);
+        presRef.onDisconnect().update({ isOnline: false, lastActive: Date.now() });
+        saveLocal(); syncUser(); render(); maybeShowReferModal();
+
+        db.ref("users/" + user.uid + "/blocked").on("value", s => {
+          state.blocked = Boolean(s.val());
+          if (state.blocked) {
+            document.getElementById("lockTitle").textContent = "Account Blocked";
+            document.getElementById("lockDesc").textContent = "Your account has been suspended by admin.";
+            document.getElementById("lockScreen").classList.add("show");
+          }
+        });
+      });
+
+      setInterval(() => { if (currentUser) syncUser(); }, 30000);
+    }
+
+    // Passive energy & bot tick
+    setInterval(() => {
+      if (!state.userId || state.blocked) return;
+      let changed = false;
+      if (state.energy < state.maxEnergy) { state.energy = Math.min(state.maxEnergy, state.energy + 2); changed = true; }
+      const botGain = getBotGain();
+      if (botGain > 0) { state.coins += botGain; state.totalEarned += botGain; changed = true; }
+      if (changed) { saveLocal(); render(); }
+    }, 1000);
+
+    render();
+  </script>
+</body>
+</html>

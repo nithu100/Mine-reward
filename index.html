@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MineRewards — Telegram Mining Bot</title>
+  <title>MineRewards — Mining Bot</title>
   <style>
     :root {
       --bg: #050811;
-      --glass: rgba(15, 23, 42, 0.74);
-      --glass-strong: rgba(20, 31, 56, 0.92);
+      --glass: rgba(15, 23, 42, 0.76);
+      --glass-strong: rgba(20, 31, 56, 0.94);
       --border: rgba(148, 163, 184, 0.16);
       --gold: #fbbf24;
       --gold-deep: #d97706;
@@ -50,32 +50,44 @@
     .auth-gate {
       position: fixed; inset: 0; z-index: 250;
       background:
-        radial-gradient(circle at 50% 20%, rgba(251, 191, 36, 0.14), transparent 45%),
+        radial-gradient(circle at 50% 18%, rgba(251, 191, 36, 0.14), transparent 45%),
         var(--bg);
-      display: flex; align-items: center; justify-content: center; padding: 22px;
+      display: flex; align-items: center; justify-content: center; padding: 18px;
+      overflow-y: auto;
     }
     .auth-gate.hidden { display: none; }
     .auth-card {
-      width: 100%; max-width: 380px;
+      width: 100%; max-width: 390px;
       background: var(--glass-strong); border: 1px solid var(--border);
-      border-radius: 24px; padding: 26px 22px; text-align: center;
+      border-radius: 24px; padding: 24px 20px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     }
+    .auth-head { text-align: center; margin-bottom: 16px; }
     .auth-logo {
-      width: 56px; height: 56px; border-radius: 18px; margin: 0 auto 14px;
+      width: 52px; height: 52px; border-radius: 16px; margin: 0 auto 12px;
       background: linear-gradient(135deg, #fde68a, var(--gold), var(--gold-deep));
       color: #090d16; display: grid; place-items: center;
       box-shadow: 0 10px 28px var(--gold-glow);
     }
-    .auth-card h1 { font-size: 22px; font-weight: 900; margin-bottom: 6px; }
-    .auth-card p { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.45; }
-    .google-btn {
-      width: 100%; border: none; border-radius: 14px; padding: 13px 16px;
-      background: #ffffff; color: #0b1120; font-size: 14px; font-weight: 800;
-      display: flex; align-items: center; justify-content: center; gap: 10px;
-      cursor: pointer; transition: transform 0.12s ease;
+    .auth-card h1 { font-size: 21px; font-weight: 900; margin-bottom: 4px; }
+    .auth-card p { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: rgba(2, 6, 23, 0.7); padding: 4px; border-radius: 14px;
+      border: 1px solid var(--border); margin-bottom: 14px;
     }
-    .google-btn:active { transform: scale(0.97); }
+    .auth-tab {
+      border: none; background: transparent; color: var(--muted);
+      padding: 9px; border-radius: 11px; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .auth-tab.active {
+      background: linear-gradient(135deg, #fde68a, var(--gold), var(--gold-deep));
+      color: #090d16;
+    }
+
+    .auth-form { display: none; flex-direction: column; gap: 10px; }
+    .auth-form.active { display: flex; }
 
     /* Top Bar */
     .topbar {
@@ -88,10 +100,9 @@
     .avatar {
       width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0;
       background: linear-gradient(135deg, #fde68a, var(--gold), var(--gold-deep));
-      color: #090d16; display: grid; place-items: center; overflow: hidden;
+      color: #090d16; display: grid; place-items: center;
       font-weight: 900; font-size: 13px;
     }
-    .avatar img { width: 100%; height: 100%; object-fit: cover; }
     .brand-name { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .brand-sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); }
@@ -139,7 +150,7 @@
     .panel.active { display: flex; }
 
     /* Mining Stage */
-    .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 0; gap: 20px; }
+    .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 0; gap: 18px; }
     .ring-wrap { position: relative; width: 232px; height: 232px; display: grid; place-items: center; }
     .orbit {
       position: absolute; inset: 0; border-radius: 50%;
@@ -271,9 +282,10 @@
     .field {
       width: 100%; padding: 12px 13px; border-radius: 12px;
       background: #060b16; border: 1px solid var(--border);
-      color: var(--text); font-size: 14px; outline: none; margin-bottom: 14px;
+      color: var(--text); font-size: 13px; outline: none;
     }
     .field:focus { border-color: var(--blue); }
+    .modal .field { margin-bottom: 14px; }
     .modal-row { display: flex; justify-content: flex-end; gap: 8px; }
     .cancel {
       background: transparent; border: 1px solid var(--border);
@@ -297,24 +309,43 @@
   </style>
 </head>
 <body>
-  <!-- GOOGLE LOGIN GATE -->
+  <!-- CUSTOM SIGN UP / LOGIN GATE -->
   <div class="auth-gate" id="authGate">
     <div class="auth-card">
-      <div class="auth-logo">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      <div class="auth-head">
+        <div class="auth-logo">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        </div>
+        <h1>MineRewards</h1>
+        <p>Sign Up or Login with your Email or Telegram Username.</p>
       </div>
-      <h1>MineRewards</h1>
-      <p>Sign in with Google to mine coins, use referral codes for +500 bonus, and redeem rewards.</p>
-      <button class="google-btn" id="googleLoginBtn">
-        <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.9-5H1v3.1C3 21.3 7.2 24 12 24z"/><path fill="#FBBC05" d="M5.1 14.2c-.2-.7-.4-1.4-.4-2.2s.2-1.5.4-2.2V6.7H1C.4 8.3 0 10.1 0 12s.4 3.7 1 5.3l4.1-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.2 0 12 0 7.2 0 3 2.7 1 6.7l4.1 3.1c1-2.9 3.7-5 6.9-5z"/></svg>
-        Continue with Google
-      </button>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth="login">Login</button>
+        <button class="auth-tab" data-auth="signup">Sign Up</button>
+      </div>
+
+      <!-- LOGIN FORM: Email or Telegram Username + Password -->
+      <form class="auth-form active" id="loginForm">
+        <input class="field" id="loginId" type="text" placeholder="Email ID or Telegram Username (@name)" required />
+        <input class="field" id="loginPass" type="password" placeholder="Password" required />
+        <button class="action gold" type="submit" style="padding:12px;">Login</button>
+      </form>
+
+      <!-- SIGN UP FORM: Name, Telegram Username, Email ID, Password -->
+      <form class="auth-form" id="signupForm">
+        <input class="field" id="suName" type="text" placeholder="Full Name" required />
+        <input class="field" id="suTg" type="text" placeholder="Telegram Username (e.g. @rahul_tg)" required />
+        <input class="field" id="suEmail" type="email" placeholder="Email ID" required />
+        <input class="field" id="suPass" type="password" placeholder="Password (min 4 chars)" minlength="4" required />
+        <button class="action blue" type="submit" style="padding:12px;">Create Account</button>
+      </form>
     </div>
   </div>
 
   <!-- BLOCK / MAINTENANCE LOCK -->
   <div class="lock-screen" id="lockScreen">
-    <div class="auth-card">
+    <div class="auth-card" style="text-align:center;">
       <h2 id="lockTitle" style="margin-bottom:8px;">Access Restricted</h2>
       <p id="lockDesc">Please check back later.</p>
     </div>
@@ -326,7 +357,7 @@
         <div class="avatar" id="avatarEl">U</div>
         <div style="min-width:0;">
           <div class="brand-name" id="nameEl">Player</div>
-          <div class="brand-sub"><span class="dot" id="fbDot"></span><span id="emailEl">Not signed in</span></div>
+          <div class="brand-sub"><span class="dot" id="fbDot"></span><span id="emailEl">@username</span></div>
         </div>
       </div>
       <button class="logout-btn" id="logoutBtn">Logout</button>
@@ -341,7 +372,7 @@
       <div class="metrics">
         <div class="metric"><div class="metric-val" id="tapValEl">+1</div><div class="metric-lbl">Per Tap</div></div>
         <div class="metric"><div class="metric-val" id="botRateEl">+0/s</div><div class="metric-lbl">Auto-Bot</div></div>
-        <div class="metric"><div class="metric-val" id="totalEarnedEl">0</div><div class="metric-lbl">Lifetime</div></div>
+        <div class="metric"><div class="metric-val" id="adCounterEl">0 / 100</div><div class="metric-lbl">Next Ad</div></div>
       </div>
     </section>
 
@@ -473,14 +504,14 @@
     <button class="tab" data-panel="history"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>History</button>
   </nav>
 
-  <!-- FIRST-LOGIN REFERRAL MODAL (Confirm + Cut X) -->
+  <!-- FIRST-LOGIN REFERRAL MODAL -->
   <div class="backdrop" id="referModal">
     <div class="modal">
       <button class="close-x" id="closeReferX" aria-label="Skip referral">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
       <h3>Have a Referral Code?</h3>
-      <p>Enter a friend's code to get <strong>+500 coins</strong> instantly. Your referrer earns 30% commission on your withdrawals.</p>
+      <p>Enter a friend's code for <strong>+500 coins</strong>. Referrer gets 30% commission on your withdrawals.</p>
       <input type="text" class="field" id="referInput" placeholder="e.g. REF9X4A2" style="text-transform:uppercase;" />
       <div class="modal-row">
         <button class="cancel" id="skipReferBtn">Skip</button>
@@ -507,46 +538,69 @@
 
   <div class="toast" id="toast"></div>
 
+  <!-- ADSGRAM SDK -->
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+  <!-- FIREBASE RTDB COMPAT -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
     const firebaseConfig = {
-  apiKey: "AIzaSyDx4Op4Z93ut30pIfnmSqW8EB4yrb772XA",
-  authDomain: "tiger-8249f.firebaseapp.com",
-  databaseURL: "https://tiger-8249f-default-rtdb.firebaseio.com",
-  projectId: "tiger-8249f",
-  storageBucket: "tiger-8249f.firebasestorage.app",
-  messagingSenderId: "1008257292905",
-  appId: "1:1008257292905:web:909e2557b73c89f4ee60f8"
-};
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const ADSGRAM_BLOCK_ID = "67121";
+    const AD_EVERY_CLICKS = 100;
+    const AD_REWARD_COINS = 250;
 
     let rates = {
       tapBaseGain: 1, tapBaseCost: 500, botGainPerLv: 2, botBaseCost: 1500,
       engCapPerLv: 200, engBaseCost: 800, taskTgReward: 1000, taskRefReward: 2000
     };
 
-    let db = null, auth = null, currentUser = null, pendingWd = null;
+    let db = null, pendingWd = null, clickCount = 0, adShowing = false;
+    const AdController = window.Adsgram ? window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID }) : null;
+
     let state = {
-      userId: "", email: "", name: "Player", photoURL: "",
+      userId: "", email: "", tgUsername: "", name: "Player",
       referralCode: "", referredBy: "", referralPromptDismissed: false,
       coins: 0, totalEarned: 0, energy: 500, maxEnergy: 500,
-      tapLv: 1, botLv: 0, engLv: 1, tasks: {}, history: []
+      tapLv: 1, botLv: 0, engLv: 1, tasks: {}, history: [], blocked: false
     };
 
     function toast(msg) {
       const t = document.getElementById("toast");
       t.textContent = msg; t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2100);
+      setTimeout(() => t.classList.remove("show"), 2200);
     }
 
-    function genRefCode(uid) {
-      const clean = (uid || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    function normTg(u) {
+      const s = (u || "").trim().toLowerCase();
+      return s.startsWith("@") ? s : (s ? "@" + s : "");
+    }
+
+    function genRefCode(key) {
+      const clean = (key || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
       return "REF" + (clean.slice(-5) || Math.random().toString(36).slice(2, 7).toUpperCase());
     }
 
-    function saveLocal() {
+    function hashPass(pass) {
+      let h = 2166136261;
+      for (let i = 0; i < pass.length; i++) {
+        h ^= pass.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16);
+    }
+
+    function saveSession() {
       if (!state.userId) return;
+      localStorage.setItem("mine_session_uid", state.userId);
       localStorage.setItem("mine_rewards_user_" + state.userId, JSON.stringify(state));
     }
 
@@ -555,8 +609,8 @@
       db.ref("users/" + state.userId).update({
         userId: state.userId,
         email: state.email,
+        tgUsername: state.tgUsername,
         name: state.name,
-        photoURL: state.photoURL,
         referralCode: state.referralCode,
         referredBy: state.referredBy,
         coins: state.coins,
@@ -577,20 +631,18 @@
     function render() {
       const tapGain = getTapGain();
       const botGain = getBotGain();
+      const remClicks = clickCount % AD_EVERY_CLICKS;
 
       document.getElementById("nameEl").textContent = state.name || "Player";
-      document.getElementById("emailEl").textContent = state.email || state.userId || "Guest";
+      document.getElementById("emailEl").textContent = state.tgUsername || state.email || "User";
+      document.getElementById("avatarEl").textContent = (state.name || "U").slice(0, 1).toUpperCase();
       document.getElementById("myRefCode").textContent = state.referralCode || "------";
-
-      const av = document.getElementById("avatarEl");
-      if (state.photoURL) av.innerHTML = `<img src="${state.photoURL}" alt="avatar" />`;
-      else av.textContent = (state.name || "U").slice(0, 1).toUpperCase();
 
       document.getElementById("tierTag").textContent = "Miner Lv." + Math.max(1, state.tapLv + state.botLv);
       document.getElementById("balanceEl").textContent = Math.floor(state.coins).toLocaleString();
       document.getElementById("tapValEl").textContent = "+" + tapGain;
       document.getElementById("botRateEl").textContent = "+" + botGain + "/s";
-      document.getElementById("totalEarnedEl").textContent = Math.floor(state.totalEarned).toLocaleString();
+      document.getElementById("adCounterEl").textContent = `${remClicks} / ${AD_EVERY_CLICKS}`;
       document.getElementById("energyText").textContent = `${Math.floor(state.energy)} / ${state.maxEnergy}`;
       document.getElementById("energyFill").style.width = `${Math.min(100, (state.energy / state.maxEnergy) * 100)}%`;
 
@@ -627,6 +679,124 @@
       }
     }
 
+    // Auth Tabs
+    document.querySelectorAll(".auth-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".auth-tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".auth-form").forEach(f => f.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.auth + "Form").classList.add("active");
+      });
+    });
+
+    function enterApp(userObj) {
+      const cached = JSON.parse(localStorage.getItem("mine_rewards_user_" + userObj.userId) || "null");
+      state = {
+        ...state,
+        ...(cached || {}),
+        ...userObj,
+        referralCode: userObj.referralCode || (cached && cached.referralCode) || genRefCode(userObj.userId),
+        tasks: { ...(cached && cached.tasks), ...(userObj.tasks) },
+        history: userObj.history ? Object.values(userObj.history) : (cached && cached.history) || []
+      };
+      clickCount = 0;
+      document.getElementById("authGate").classList.add("hidden");
+      saveSession();
+      syncUser();
+      render();
+      maybeShowReferModal();
+
+      if (db && state.userId) {
+        db.ref("users/" + state.userId).onDisconnect().update({ isOnline: false, lastActive: Date.now() });
+        db.ref("users/" + state.userId + "/blocked").on("value", s => {
+          state.blocked = Boolean(s.val());
+          const lock = document.getElementById("lockScreen");
+          if (state.blocked) {
+            document.getElementById("lockTitle").textContent = "Account Blocked";
+            document.getElementById("lockDesc").textContent = "Your account has been suspended by admin.";
+            lock.classList.add("show");
+          }
+        });
+      }
+    }
+
+    // Sign Up
+    document.getElementById("signupForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("suName").value.trim();
+      const tgUsername = normTg(document.getElementById("suTg").value);
+      const email = document.getElementById("suEmail").value.trim().toLowerCase();
+      const pass = document.getElementById("suPass").value;
+      if (!name || !tgUsername || !email || pass.length < 4) return toast("Fill all fields properly");
+
+      const passHash = hashPass(pass);
+      const uid = "USR_" + email.replace(/[^a-z0-9]/g, "_");
+      const newUser = {
+        userId: uid,
+        name,
+        tgUsername,
+        email,
+        passHash,
+        referralCode: genRefCode(uid),
+        coins: 0,
+        totalEarned: 0,
+        tapLv: 1,
+        botLv: 0,
+        engLv: 1,
+        maxEnergy: 500,
+        energy: 500
+      };
+
+      const localUsers = JSON.parse(localStorage.getItem("mine_accounts") || "{}");
+      if (localUsers[email]) return toast("Email already registered");
+      localUsers[email] = newUser;
+      localStorage.setItem("mine_accounts", JSON.stringify(localUsers));
+
+      if (db) {
+        const snap = await db.ref("users/" + uid).once("value");
+        if (snap.exists()) return toast("Account already exists, please login");
+        await db.ref("users/" + uid).set({ ...newUser, isOnline: true, lastActive: Date.now() });
+      }
+      toast("Account created");
+      enterApp(newUser);
+    });
+
+    // Login: Email ID OR Telegram Username + Password
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const rawId = document.getElementById("loginId").value.trim().toLowerCase();
+      const pass = document.getElementById("loginPass").value;
+      const passHash = hashPass(pass);
+
+      let found = null;
+      if (db) {
+        const snap = await db.ref("users").once("value");
+        const all = snap.val() || {};
+        found = Object.values(all).find(u =>
+          (u.email && u.email.toLowerCase() === rawId) ||
+          (u.tgUsername && u.tgUsername.toLowerCase() === normTg(rawId))
+        );
+      }
+      if (!found) {
+        const localUsers = JSON.parse(localStorage.getItem("mine_accounts") || "{}");
+        found = Object.values(localUsers).find(u =>
+          (u.email && u.email.toLowerCase() === rawId) ||
+          (u.tgUsername && u.tgUsername.toLowerCase() === normTg(rawId))
+        );
+      }
+      if (!found) return toast("User not found");
+      if (found.passHash && found.passHash !== passHash) return toast("Incorrect password");
+      enterApp(found);
+    });
+
+    // Logout
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      if (db && state.userId) db.ref("users/" + state.userId).update({ isOnline: false, lastActive: Date.now() });
+      localStorage.removeItem("mine_session_uid");
+      document.getElementById("authGate").classList.remove("hidden");
+      toast("Logged out");
+    });
+
     // Tabs
     document.querySelectorAll(".tab").forEach(tab => {
       tab.addEventListener("click", () => {
@@ -637,11 +807,36 @@
       });
     });
 
+    // AdsGram Every 100 Clicks
+    async function triggerAdsgram100() {
+      if (adShowing) return;
+      adShowing = true;
+      toast("100 clicks reached — loading ad...");
+      try {
+        if (AdController) {
+          await AdController.show();
+          state.coins += AD_REWARD_COINS;
+          state.totalEarned += AD_REWARD_COINS;
+          saveSession(); syncUser(); render();
+          toast(`Ad complete! +${AD_REWARD_COINS} coins`);
+        } else {
+          toast("AdsGram SDK offline");
+        }
+      } catch (err) {
+        toast("Ad skipped");
+      } finally {
+        adShowing = false;
+      }
+    }
+
     // Mining
     document.getElementById("coinBtn").addEventListener("click", (e) => {
       const gain = getTapGain();
       if (state.energy < 1) return toast("Energy depleted");
-      state.coins += gain; state.totalEarned += gain; state.energy = Math.max(0, state.energy - 1);
+      state.coins += gain;
+      state.totalEarned += gain;
+      state.energy = Math.max(0, state.energy - 1);
+      clickCount++;
 
       const rect = e.currentTarget.getBoundingClientRect();
       const rip = document.createElement("span");
@@ -659,26 +854,28 @@
       document.body.appendChild(fg);
       setTimeout(() => fg.remove(), 780);
 
-      saveLocal(); render();
+      saveSession();
+      render();
       if (state.coins % 10 === 0) syncUser();
+      if (clickCount % AD_EVERY_CLICKS === 0) triggerAdsgram100();
     });
 
     // Boosts
     document.getElementById("buyTapBtn").addEventListener("click", () => {
       const c = getTapCost();
       if (state.coins < c) return toast("Not enough coins");
-      state.coins -= c; state.tapLv++; saveLocal(); syncUser(); render(); toast("Multitap upgraded");
+      state.coins -= c; state.tapLv++; saveSession(); syncUser(); render(); toast("Multitap upgraded");
     });
     document.getElementById("buyBotBtn").addEventListener("click", () => {
       const c = getBotCost();
       if (state.coins < c) return toast("Not enough coins");
-      state.coins -= c; state.botLv++; saveLocal(); syncUser(); render(); toast("Auto-Bot upgraded");
+      state.coins -= c; state.botLv++; saveSession(); syncUser(); render(); toast("Auto-Bot upgraded");
     });
     document.getElementById("buyEngBtn").addEventListener("click", () => {
       const c = getEngCost();
       if (state.coins < c) return toast("Not enough coins");
       state.coins -= c; state.engLv++; state.maxEnergy += Number(rates.engCapPerLv || 200); state.energy = state.maxEnergy;
-      saveLocal(); syncUser(); render(); toast("Energy core upgraded");
+      saveSession(); syncUser(); render(); toast("Energy core upgraded");
     });
 
     // Tasks
@@ -688,7 +885,7 @@
         if (state.tasks[k]) return;
         const r = k === "tg" ? Number(rates.taskTgReward || 0) : Number(rates.taskRefReward || 0);
         state.tasks[k] = true; state.coins += r; state.totalEarned += r;
-        saveLocal(); syncUser(); render(); toast("+" + r + " coins claimed");
+        saveSession(); syncUser(); render(); toast("+" + r + " coins claimed");
       });
     });
 
@@ -698,7 +895,7 @@
       navigator.clipboard.writeText(state.referralCode).then(() => toast("Referral code copied"));
     });
 
-    // Referral Modal (Confirm + Cut X / Skip)
+    // Referral Modal
     function maybeShowReferModal() {
       if (!state.referredBy && !state.referralPromptDismissed) {
         document.getElementById("referModal").classList.add("open");
@@ -706,7 +903,7 @@
     }
     function closeReferModal() {
       state.referralPromptDismissed = true;
-      saveLocal();
+      saveSession();
       if (db && state.userId) db.ref("users/" + state.userId).update({ referralPromptDismissed: true });
       document.getElementById("referModal").classList.remove("open");
     }
@@ -721,7 +918,7 @@
 
       if (!db) {
         state.referredBy = code; state.coins += 500; state.totalEarned += 500; state.referralPromptDismissed = true;
-        saveLocal(); render(); document.getElementById("referModal").classList.remove("open");
+        saveSession(); render(); document.getElementById("referModal").classList.remove("open");
         return toast("+500 referral bonus added");
       }
 
@@ -730,30 +927,18 @@
       if (!found) return toast("Invalid referral code");
       const referrerUid = Object.keys(found)[0];
 
-      state.referredBy = referrerUid;
-      state.coins += 500;
-      state.totalEarned += 500;
-      state.referralPromptDismissed = true;
-      saveLocal();
+      state.referredBy = referrerUid; state.coins += 500; state.totalEarned += 500; state.referralPromptDismissed = true;
+      saveSession();
       await db.ref("users/" + state.userId).update({
-        referredBy: referrerUid,
-        referralCodeUsed: code,
-        coins: state.coins,
-        totalEarned: state.totalEarned,
-        referralPromptDismissed: true
+        referredBy: referrerUid, referralCodeUsed: code, coins: state.coins, totalEarned: state.totalEarned, referralPromptDismissed: true
       });
       await db.ref("referrals/" + referrerUid + "/" + state.userId).set({
-        userId: state.userId,
-        email: state.email,
-        commissionRate: 0.30,
-        joinedAt: Date.now()
+        userId: state.userId, email: state.email, tgUsername: state.tgUsername, commissionRate: 0.30, joinedAt: Date.now()
       });
-      render();
-      document.getElementById("referModal").classList.remove("open");
-      toast("+500 referral bonus credited");
+      render(); document.getElementById("referModal").classList.remove("open"); toast("+500 referral bonus credited");
     });
 
-    // Withdrawals (with 30% referrer commission metadata)
+    // Withdrawals
     window.openRedeem = (type, amount, cost) => {
       if (state.coins < cost) return toast(`Need ${cost.toLocaleString()} coins`);
       pendingWd = { type, amount, cost };
@@ -779,6 +964,7 @@
         id: "WD_" + Date.now(),
         userId: state.userId,
         email: state.email,
+        tgUsername: state.tgUsername,
         referrerUid: state.referredBy || "",
         commissionCoins,
         commissionPaid: false,
@@ -791,34 +977,20 @@
       };
       state.history.unshift(req);
       if (db) db.ref("withdrawals/" + req.id).set(req);
-      saveLocal(); syncUser(); render(); closeModal(); toast("Withdrawal request submitted");
+      saveSession(); syncUser(); render(); closeModal(); toast("Withdrawal request submitted");
     });
 
-    // Firebase Auth + Realtime Sync
+    // Init Firebase RTDB + Auto-restore session
     if (firebaseConfig.apiKey === "YOUR_API_KEY") {
       document.getElementById("fbDot").style.background = "#fbbf24";
-      document.getElementById("googleLoginBtn").addEventListener("click", () => {
-        state = {
-          ...state,
-          userId: "USR_DEMO",
-          email: "demo@gmail.com",
-          name: "Demo User",
-          referralCode: "REF9X4A2"
-        };
-        document.getElementById("authGate").classList.add("hidden");
-        render();
-        maybeShowReferModal();
-      });
     } else {
       firebase.initializeApp(firebaseConfig);
-      auth = firebase.auth();
       db = firebase.database();
-
       db.ref("config/rates").on("value", s => { if (s.val()) { rates = { ...rates, ...s.val() }; render(); } });
       db.ref("config/maintenance").on("value", s => {
         const maint = Boolean(s.val());
         const lock = document.getElementById("lockScreen");
-        if (maint && currentUser) {
+        if (maint && state.userId) {
           document.getElementById("lockTitle").textContent = "Maintenance Mode";
           document.getElementById("lockDesc").textContent = "App is temporarily under maintenance.";
           lock.classList.add("show");
@@ -826,64 +998,12 @@
           lock.classList.remove("show");
         }
       });
+    }
 
-      document.getElementById("googleLoginBtn").addEventListener("click", () => {
-        const provider = new firebase.auth.GoogleAuthProvider();
-        auth.signInWithPopup(provider).catch(err => toast(err.message || "Google login failed"));
-      });
-
-      document.getElementById("logoutBtn").addEventListener("click", () => {
-        if (state.userId) db.ref("users/" + state.userId).update({ isOnline: false, lastActive: Date.now() });
-        auth.signOut().then(() => toast("Logged out"));
-      });
-
-      auth.onAuthStateChanged(async (user) => {
-        currentUser = user;
-        if (!user) {
-          document.getElementById("authGate").classList.remove("hidden");
-          return;
-        }
-        document.getElementById("authGate").classList.add("hidden");
-
-        const cached = JSON.parse(localStorage.getItem("mine_rewards_user_" + user.uid) || "null");
-        const snap = await db.ref("users/" + user.uid).once("value");
-        const remote = snap.val() || {};
-
-        state = {
-          ...state,
-          ...(cached || {}),
-          ...(remote || {}),
-          userId: user.uid,
-          email: user.email || "",
-          name: user.displayName || "Player",
-          photoURL: user.photoURL || "",
-          referralCode: remote.referralCode || (cached && cached.referralCode) || genRefCode(user.uid),
-          tasks: { ...(cached && cached.tasks), ...(remote && remote.tasks) },
-          history: remote.history ? Object.values(remote.history) : (cached && cached.history) || []
-        };
-
-        if (state.blocked) {
-          document.getElementById("lockTitle").textContent = "Account Blocked";
-          document.getElementById("lockDesc").textContent = "Your account has been suspended by admin.";
-          document.getElementById("lockScreen").classList.add("show");
-          return;
-        }
-
-        const presRef = db.ref("users/" + user.uid);
-        presRef.onDisconnect().update({ isOnline: false, lastActive: Date.now() });
-        saveLocal(); syncUser(); render(); maybeShowReferModal();
-
-        db.ref("users/" + user.uid + "/blocked").on("value", s => {
-          state.blocked = Boolean(s.val());
-          if (state.blocked) {
-            document.getElementById("lockTitle").textContent = "Account Blocked";
-            document.getElementById("lockDesc").textContent = "Your account has been suspended by admin.";
-            document.getElementById("lockScreen").classList.add("show");
-          }
-        });
-      });
-
-      setInterval(() => { if (currentUser) syncUser(); }, 30000);
+    const savedUid = localStorage.getItem("mine_session_uid");
+    if (savedUid) {
+      const cached = JSON.parse(localStorage.getItem("mine_rewards_user_" + savedUid) || "null");
+      if (cached && cached.userId) enterApp(cached);
     }
 
     // Passive energy & bot tick
@@ -893,7 +1013,7 @@
       if (state.energy < state.maxEnergy) { state.energy = Math.min(state.maxEnergy, state.energy + 2); changed = true; }
       const botGain = getBotGain();
       if (botGain > 0) { state.coins += botGain; state.totalEarned += botGain; changed = true; }
-      if (changed) { saveLocal(); render(); }
+      if (changed) { saveSession(); render(); }
     }, 1000);
 
     render();
